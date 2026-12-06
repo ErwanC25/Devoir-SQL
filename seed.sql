@@ -1,0 +1,5 @@
+-- =====================================================================
+-- Bars de Dijon - données
+-- Exécuté juste après schema.sql. Privilégiez les cas métier (voir le
+-- README) plutôt que le volume.
+-- =====================================================================
