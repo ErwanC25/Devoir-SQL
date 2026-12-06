@@ -4,7 +4,7 @@
 
 ```mermaid
 erDiagram
-    QUARTIER ||--o{ BAR : "regroupe"
+    CINEMA ||--|{ SALLE : "possède"
 ```
 
 ## Cardinalités

@@ -1,5 +1,5 @@
 -- =====================================================================
--- Bars de Dijon - schéma
+-- Cinémas de Dijon - schéma
 -- Exécuté par le vérificateur sur une base vide, dans le schéma public.
 -- Pas de CREATE SCHEMA, pas de CREATE DATABASE.
 -- =====================================================================
@@ -11,10 +11,9 @@
 -- Contrat imposé : ces trois vues, avec exactement ces noms de colonnes.
 -- Le vérificateur calcule les résultats attendus à partir d'elles.
 -- ---------------------------------------------------------------------
--- CREATE VIEW v_quartier AS SELECT ... AS quartier FROM ...;
--- CREATE VIEW v_bar      AS SELECT ... AS bar, ... AS quartier FROM ...;
--- CREATE VIEW v_offre    AS SELECT ... AS bar, ... AS biere, ... AS style,
---                                   ... AS volume_cl, ... AS prix,
---                                   ... AS prix_happy_hour,
---                                   ... AS date_debut, ... AS date_fin
---                            FROM ...;
+-- CREATE VIEW v_cinema AS SELECT ... AS cinema FROM ...;
+-- CREATE VIEW v_film   AS SELECT ... AS film, ... AS genre, ... AS duree_min FROM ...;
+-- CREATE VIEW v_seance AS SELECT ... AS cinema, ... AS salle, ... AS film,
+--                                ... AS debut, ... AS capacite,
+--                                ... AS places_vendues, ... AS prix
+--                         FROM ...;

@@ -10,16 +10,16 @@ CREATE TABLE verif.question (
     normalise  text NOT NULL      -- select list used to compare results
 );
 INSERT INTO verif.question VALUES
-    (1, 'prix moyen au litre par quartier', 'quartier,prix_litre_moyen',
-        'quartier::text, round(prix_litre_moyen::numeric, 2)'),
-    (2, 'IPA la moins chère au litre (ex æquo)', 'bar,biere,volume_cl,prix_litre',
-        'bar::text, biere::text, volume_cl::integer, round(prix_litre::numeric, 2)'),
-    (3, 'bières proposées dans au moins 5 bars', 'biere,nb_bars',
-        'biere::text, nb_bars::integer'),
-    (4, 'bars sans offre en vigueur à moins de 6 €', 'bar',
-        'bar::text'),
-    (5, 'top 3 des bars par nombre de bières (ex æquo)', 'bar,nb_bieres',
-        'bar::text, nb_bieres::integer');
+    (1, 'séances de la semaine et prix moyen par cinéma', 'cinema,nb_seances,prix_moyen',
+        'cinema::text, nb_seances::integer, round(prix_moyen::numeric, 2)'),
+    (2, 'séance la moins remplie (ex æquo)', 'cinema,salle,film,debut,taux_remplissage',
+        'cinema::text, salle::text, film::text, debut::timestamp, round(taux_remplissage::numeric, 2)'),
+    (3, 'films projetés dans au moins 3 cinémas', 'film,nb_cinemas',
+        'film::text, nb_cinemas::integer'),
+    (4, 'films sans séance de la semaine à moins de 7 €', 'film',
+        'film::text'),
+    (5, 'top 3 des films par places vendues (ex æquo)', 'film,places_vendues',
+        'film::text, places_vendues::integer');
 
 -- Columns of a relation, in order
 CREATE FUNCTION verif.colonnes(rel regclass) RETURNS text
@@ -32,9 +32,9 @@ CREATE FUNCTION verif.contrat() RETURNS text
 LANGUAGE plpgsql AS $$
 DECLARE
     attendu text[] := ARRAY[
-        'v_quartier:quartier',
-        'v_bar:bar,quartier',
-        'v_offre:bar,biere,date_debut,date_fin,prix,prix_happy_hour,style,volume_cl'];
+        'v_cinema:cinema',
+        'v_film:duree_min,film,genre',
+        'v_seance:capacite,cinema,debut,film,places_vendues,prix,salle'];
     e text; vue text; cols text; manque text := '';
 BEGIN
     FOREACH e IN ARRAY attendu LOOP
@@ -120,30 +120,33 @@ END $$;
 CREATE FUNCTION verif.couverture() RETURNS text
 LANGUAGE plpgsql AS $$
 DECLARE
-    ref constant date := DATE '2027-01-15';
+    d0 constant timestamp := TIMESTAMP '2027-01-11 00:00';
+    d1 constant timestamp := TIMESTAMP '2027-01-18 00:00';
     cas text[] := '{}'; absents text[] := '{}';
     r record;
 BEGIN
     FOR r IN
         SELECT * FROM (VALUES
-        ('quartier sans bar',
-            EXISTS (SELECT 1 FROM v_quartier q WHERE NOT EXISTS (SELECT 1 FROM v_bar b WHERE b.quartier = q.quartier))),
-        ('bar sans offre',
-            EXISTS (SELECT 1 FROM v_bar b WHERE NOT EXISTS (SELECT 1 FROM v_offre o WHERE o.bar = b.bar))),
-        ('offre à prix inconnu',
-            EXISTS (SELECT 1 FROM v_offre WHERE prix IS NULL)),
-        ('offre avec happy hour',
-            EXISTS (SELECT 1 FROM v_offre WHERE prix_happy_hour IS NOT NULL)),
-        ('offre terminée avant la date de référence',
-            EXISTS (SELECT 1 FROM v_offre WHERE date_fin <= ref)),
-        ('offre future',
-            EXISTS (SELECT 1 FROM v_offre WHERE date_debut > ref)),
-        ('même bière en deux volumes dans un bar',
-            EXISTS (SELECT 1 FROM v_offre GROUP BY bar, biere HAVING count(DISTINCT volume_cl) >= 2)),
-        ('au moins 8 bars, 10 bières, 3 styles',
-            (SELECT count(*) FROM v_bar) >= 8
-            AND (SELECT count(DISTINCT biere) FROM v_offre) >= 10
-            AND (SELECT count(DISTINCT style) FROM v_offre) >= 3)
+        ('cinéma sans séance dans la semaine',
+            EXISTS (SELECT 1 FROM v_cinema c WHERE NOT EXISTS (
+                SELECT 1 FROM v_seance s WHERE s.cinema = c.cinema AND s.debut >= d0 AND s.debut < d1))),
+        ('film sans séance dans la semaine',
+            EXISTS (SELECT 1 FROM v_film f WHERE NOT EXISTS (
+                SELECT 1 FROM v_seance s WHERE s.film = f.film AND s.debut >= d0 AND s.debut < d1))),
+        ('séance à prix inconnu',
+            EXISTS (SELECT 1 FROM v_seance WHERE prix IS NULL)),
+        ('séance le dimanche 17 après 20 h',
+            EXISTS (SELECT 1 FROM v_seance WHERE debut >= d1 - interval '4 hours' AND debut < d1)),
+        ('séance avant la semaine',
+            EXISTS (SELECT 1 FROM v_seance WHERE debut < d0)),
+        ('séance après la semaine',
+            EXISTS (SELECT 1 FROM v_seance WHERE debut >= d1)),
+        ('séance complète dans la semaine',
+            EXISTS (SELECT 1 FROM v_seance WHERE places_vendues = capacite AND debut >= d0 AND debut < d1)),
+        ('au moins 4 cinémas, 10 films, 3 genres',
+            (SELECT count(*) FROM v_cinema) >= 4
+            AND (SELECT count(*) FROM v_film) >= 10
+            AND (SELECT count(DISTINCT genre) FROM v_film) >= 3)
         ) AS t (libelle, present)
     LOOP
         IF r.present THEN cas := cas || r.libelle; ELSE absents := absents || r.libelle; END IF;
@@ -153,13 +156,13 @@ BEGIN
     IF to_regclass('verif.ref_q3') IS NULL OR to_regclass('verif.ref_q2') IS NULL THEN
         RETURN cardinality(cas) || '/8'
             || CASE WHEN cardinality(absents) > 0 THEN ' ; absents : ' || array_to_string(absents, ', ') ELSE '' END
-            || ' ; vérifiés à la correction : bière dans au moins 5 bars, ex æquo sur l''IPA la moins chère';
+            || ' ; vérifiés à la correction : film dans au moins 3 cinémas, ex æquo sur la séance la moins remplie';
     END IF;
     FOR r IN
-        SELECT 'bière proposée dans au moins 5 bars' AS libelle,
+        SELECT 'film projeté dans au moins 3 cinémas' AS libelle,
                EXISTS (SELECT 1 FROM verif.ref_q3) AS present
         UNION ALL
-        SELECT 'ex æquo sur l''IPA la moins chère', (SELECT count(*) FROM verif.ref_q2) >= 2
+        SELECT 'ex æquo sur la séance la moins remplie', (SELECT count(*) FROM verif.ref_q2) >= 2
     LOOP
         IF r.present THEN cas := cas || r.libelle; ELSE absents := absents || r.libelle; END IF;
     END LOOP;

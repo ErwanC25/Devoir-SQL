@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =====================================================================
-# Automatic checks of the "Bars de Dijon" project.
+# Automatic checks of the "Cinémas de Dijon" project.
 # Runs against a PostgreSQL server reachable with the usual PG* variables
 # (inside the postgres:18 container started by verifier.sh, or locally).
 #
@@ -68,9 +68,9 @@ fi
 # ---------------------------------------------------------------------
 contrat=$(q "SELECT verif.contrat()")
 if [ "$contrat" = "OK" ]; then
-    ligne "Vues du contrat (v_quartier, v_bar, v_offre)" "OK" "-"
+    ligne "Vues du contrat (v_cinema, v_film, v_seance)" "OK" "-"
 else
-    ligne "Vues du contrat (v_quartier, v_bar, v_offre)" "${contrat:-schéma non chargé}" "-"
+    ligne "Vues du contrat (v_cinema, v_film, v_seance)" "${contrat:-schéma non chargé}" "-"
 fi
 
 # ---------------------------------------------------------------------

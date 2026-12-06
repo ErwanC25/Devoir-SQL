@@ -1,5 +1,5 @@
 -- =====================================================================
--- Bars de Dijon - contre-exemples
+-- Cinémas de Dijon - contre-exemples
 -- Chaque bloc commence par une ligne :
 --     -- @refuse <libellé>    l'instruction doit être refusée par une contrainte
 --     -- @accepte <libellé>   l'instruction doit être acceptée
@@ -10,5 +10,5 @@
 -- @refuse prix négatif
 -- INSERT INTO ... ;
 
--- @accepte offre à prix inconnu
+-- @accepte séance à prix inconnu
 -- INSERT INTO ... ;

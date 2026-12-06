@@ -1,12 +1,12 @@
-# Projet SQL — Bars de Dijon
+# Projet SQL — Cinémas de Dijon
 
 Module SQL, CODA, 1re année. Projet individuel.
 
 ## Le besoin
 
-Un site recense les bars de Dijon et le prix de leurs bières. Il doit
-répondre à des questions comme « où boire l'IPA la moins chère ? » ou
-« quels bars n'ont rien à moins de 6 € ? ».
+Un site regroupe les programmes des cinémas de Dijon. Il doit répondre à
+des questions comme « quelle séance a fait salle comble cette semaine ? »
+ou « quels films peut-on voir à moins de 7 € ? ».
 
 Vous concevez la base : le modèle, les contraintes, les données, puis les
 requêtes. Le modèle est libre. Seules trois vues sont imposées (le
@@ -14,61 +14,67 @@ requêtes. Le modèle est libre. Seules trois vues sont imposées (le
 
 ## Règles métier
 
-- Un bar a un nom unique, une adresse et appartient à un quartier.
-  Un quartier peut n'avoir aucun bar.
-- Une bière a un nom (qui l'identifie), une brasserie, un degré et un style
-  (IPA, Stout, Blanche...). Le style n'est pas la bière.
-- Un bar propose une bière dans un format : un conditionnement (pression,
-  bouteille, canette) et un volume en cl. C'est une **offre**.
-- Une offre a un prix normal, connu ou **à confirmer** (inconnu). Une offre
-  à prix inconnu reste une offre : la bière est à la carte. Une bière
-  absente de la carte n'a pas d'offre.
-- Une offre peut avoir un prix happy hour, inférieur au prix normal.
-  Pas de happy hour sans prix normal connu.
-- Une offre est valable à partir d'une date de début, jusqu'à une date de
-  fin facultative (exclue). On garde l'historique des anciens prix.
+- Un cinéma a un nom unique et une adresse. Un cinéma peut n'avoir aucune
+  séance programmée.
+- Un cinéma a une ou plusieurs salles. Une salle a un nom unique dans son
+  cinéma (« Salle 1 » peut exister dans deux cinémas) et une capacité en
+  places.
+- Un film a un titre (qui l'identifie), un genre (Comédie, Drame,
+  Animation...), une durée en minutes et une année de sortie. Le genre
+  n'est pas le film.
+- Une **séance** : un film, projeté dans une salle, à une date et une heure
+  de début. Une salle ne commence pas deux séances au même moment.
+- Une séance a un prix plein, connu ou **à confirmer** (inconnu). Une
+  séance à prix inconnu reste programmée.
+- Une séance a un nombre de places vendues, entre 0 et la capacité de la
+  salle.
+- On garde les séances passées et on enregistre les séances futures.
 
 ## Définitions utilisées par les questions
 
-- **Date de référence** : le 15 janvier 2027.
-- **Offre en vigueur** : `date_debut <= '2027-01-15'` et (`date_fin` vide
-  ou `date_fin > '2027-01-15'`).
-- **Prix au litre** : `prix * 100 / volume_cl`, sur le prix normal (jamais
-  le prix happy hour).
-- **Prix inconnu** : exclu des calculs de prix ; l'offre compte comme
-  « proposée ».
+- **Semaine de référence** : du lundi 11 au dimanche 17 janvier 2027.
+- **Séance de la semaine** : `debut >= '2027-01-11'` et
+  `debut < '2027-01-18'`. Attention : `debut` contient une heure.
+- **Taux de remplissage** : `places_vendues * 100 / capacite`, en %, avec
+  des décimales (pas de division entière).
+- **Prix inconnu** : exclu des calculs de prix ; la séance compte comme
+  programmée.
 
 ## Les questions (fichier `queries.sql`)
 
 | | Question | Colonnes, dans cet ordre |
 |---|---|---|
-| Q1 | Pour **chaque quartier**, le prix moyen au litre des offres en vigueur à prix connu. Moyenne simple : chaque offre compte une fois. Arrondi à 2 décimales. Un quartier sans offre apparaît avec une valeur vide (NULL). | `quartier, prix_litre_moyen` |
-| Q2 | L'offre IPA en vigueur la moins chère au litre, **avec tous les ex æquo**. Prix au litre arrondi à 2 décimales. | `bar, biere, volume_cl, prix_litre` |
-| Q3 | Les bières proposées (offre en vigueur, prix connu ou non) dans **au moins 5 bars différents**, triées par nombre de bars décroissant puis par nom. | `biere, nb_bars` |
-| Q4 | Les bars qui n'ont **aucune** offre en vigueur à un prix normal inférieur à 6 €, **y compris les bars sans aucune offre**. | `bar` |
-| Q5 | Les 3 bars qui proposent le plus de bières différentes (offres en vigueur), **ex æquo de la 3e place compris**. | `bar, nb_bieres` |
+| Q1 | Pour **chaque cinéma**, le nombre de séances de la semaine et leur prix moyen (prix connus), arrondi à 2 décimales. Un cinéma sans séance dans la semaine apparaît avec 0 et une valeur vide (NULL). | `cinema, nb_seances, prix_moyen` |
+| Q2 | La séance de la semaine la **moins** remplie, **avec tous les ex æquo**. Taux arrondi à 2 décimales. | `cinema, salle, film, debut, taux_remplissage` |
+| Q3 | Les films projetés dans la semaine dans **au moins 3 cinémas différents**, triés par nombre de cinémas décroissant puis par titre. | `film, nb_cinemas` |
+| Q4 | Les films qui n'ont **aucune** séance dans la semaine à un prix inférieur à 7 €, **y compris les films sans séance dans la semaine**. | `film` |
+| Q5 | Les 3 films qui ont vendu le plus de places dans la semaine, **ex æquo de la 3e place compris**. | `film, places_vendues` |
 
 ## Le contrat : trois vues obligatoires (dans `schema.sql`)
 
 | Vue | Colonnes | Une ligne = |
 |---|---|---|
-| `v_quartier` | `quartier` | un quartier |
-| `v_bar` | `bar`, `quartier` | un bar |
-| `v_offre` | `bar`, `biere`, `style`, `volume_cl`, `prix`, `prix_happy_hour`, `date_debut`, `date_fin` | une offre (anciennes et futures comprises) |
+| `v_cinema` | `cinema` | un cinéma |
+| `v_film` | `film`, `genre`, `duree_min` | un film |
+| `v_seance` | `cinema`, `salle`, `film`, `debut`, `capacite`, `places_vendues`, `prix` | une séance (passées et futures comprises) |
+
+`debut` est une date avec heure (`timestamp`), `prix` est vide (NULL) quand
+il est inconnu, `capacite` est celle de la salle de la séance.
 
 Vos requêtes Q1 à Q5 peuvent utiliser vos tables ou ces vues.
 
 ## Ce que vos données doivent contenir
 
 Pas besoin de volume : il faut des cas qui piègent les requêtes fausses.
-Au moins 8 bars, 10 bières, 3 styles, et :
+Au moins 4 cinémas, 10 films, 3 genres, et :
 
-- un quartier sans bar, un bar sans offre ;
-- une offre à prix inconnu, une offre avec happy hour ;
-- une offre terminée avant la date de référence, une offre qui commence après ;
-- une même bière dans deux volumes dans un même bar ;
-- une bière dans au moins 5 bars ;
-- deux offres IPA ex æquo au prix au litre le plus bas.
+- un cinéma sans séance dans la semaine, un film sans séance dans la semaine ;
+- une séance à prix inconnu ;
+- une séance le dimanche 17 janvier après 20 h ;
+- une séance avant la semaine, une séance après ;
+- une séance complète dans la semaine ;
+- un film projeté dans au moins 3 cinémas dans la semaine ;
+- deux séances ex æquo au taux de remplissage le plus bas.
 
 ## Livrables (ce dépôt, sur la branche `main`)
 
@@ -110,6 +116,17 @@ Pour tester vos fichiers à la main dans l'environnement du cours :
 \i seed.sql
 \i queries.sql
 ```
+
+## Rendre le projet
+
+1. Créez votre dépôt depuis ce modèle : bouton **Use this template** ›
+   *Create a new repository*. Il peut être privé.
+2. Dans votre dépôt : *Settings* › *Collaborators* › *Add people* :
+   invitez **lgauthier1**.
+3. Travaillez sur la branche `main` et poussez régulièrement.
+
+Ce qui est corrigé : l'état de `main` à la date limite (annoncée en cours).
+Les commits poussés après ne sont pas pris en compte.
 
 ## Barème (20 points)
 
