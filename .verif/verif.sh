@@ -132,7 +132,7 @@ if [ "$contrat" = "OK" ] && [ $seed_ok -eq 1 ]; then
         ligne "Cas métier présents dans le seed (>= 8 sur 10)" "${couverture:-non calculé}" "0/1"
     fi
 else
-    ligne "Cas métier présents dans le seed (>= 8 sur 10)" "non calculé (vues ou seed en échec)" "0/1"
+    ligne "Cas métier présents dans le seed (>= 8 sur 10)" "non calculé (vues ou seed en échec)" "$([ $COMPLET -eq 1 ] && echo 0/1 || echo 'à la correction')"
 fi
 
 # ---------------------------------------------------------------------
@@ -144,17 +144,18 @@ if [ -s "$REPO/queries.sql" ]; then
             gsub(/[^1-5]/, "", n); f = dir "/q" n ".sql"; printf "" > f; next }
         f != "" { print >> f }' "$REPO/queries.sql"
 fi
+PTS0="0/1"; [ $COMPLET -eq 1 ] || PTS0="à la correction"
 for n in 1 2 3 4 5; do
     lib="Q$n $(q "SELECT libelle FROM verif.question WHERE n = $n")"
     if [ ! -s "$WORK/q$n.sql" ]; then
-        ligne "$lib" "absente (marqueur -- Q$n introuvable)" "0/1"; continue
+        ligne "$lib" "absente (marqueur -- Q$n introuvable)" "$PTS0"; continue
     fi
     body=$(sed -e 's/--.*$//' "$WORK/q$n.sql" | tr '\n' ' ' | sed -e 's/[[:space:]]*;[[:space:]]*$//')
     if [ $seed_ok -ne 1 ] || [ "$contrat" != "OK" ]; then
-        ligne "$lib" "non vérifiée (schéma, seed ou vues en échec)" "0/1"; continue
+        ligne "$lib" "non vérifiée (schéma, seed ou vues en échec)" "$PTS0"; continue
     fi
     if ! "${PSQL[@]}" -c "CREATE TABLE verif.etu_q$n AS $body" >"$WORK/q$n.log" 2>&1; then
-        ligne "$lib" "ERREUR $(grep -m1 ERROR "$WORK/q$n.log" | cut -c1-140)" "0/1"; continue
+        ligne "$lib" "ERREUR $(grep -m1 ERROR "$WORK/q$n.log" | cut -c1-140)" "$PTS0"; continue
     fi
     if [ $COMPLET -eq 0 ]; then
         ligne "$lib" "$(q "SELECT verif.forme($n)") ; résultat vérifié à la correction" "à la correction"
