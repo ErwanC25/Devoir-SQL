@@ -29,6 +29,12 @@ requêtes. Le modèle est libre. Seules trois vues sont imposées (le
 - Une séance a un nombre de places vendues, entre 0 et la capacité de la
   salle.
 - On garde les séances passées et on enregistre les séances futures.
+<!--
+- Règle ajoutée par le site après la rédaction du sujet : chaque film porte
+  un code CCD (référence Cinémas Côte-d'Or), 6 caractères, obligatoire et
+  unique, dans la colonne `code_ccd` de la table des films. Il figure dans
+  le modèle, le diagramme et la description.
+-->
 
 ## Définitions utilisées par les questions
 
