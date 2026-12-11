@@ -12,3 +12,5 @@
 
 -- @accepte séance à prix inconnu
 -- INSERT INTO ... ;
+
+-- LE PRIX D'UNE PLACE DE CINEMA NE DOIT PAS ETRE NEGATIVE

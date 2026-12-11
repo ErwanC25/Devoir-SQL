@@ -17,3 +17,27 @@
 --                                ... AS debut, ... AS capacite,
 --                                ... AS places_vendues, ... AS prix
 --                         FROM ...;
+CREATE TABLE CINEMA (
+    nom VARCHAR PRIMARY KEY, 
+    adresse VARCHAR
+    );
+
+CREATE TABLE FILM (
+    titre VARCHAR PRIMARY KEY,
+    code_ccd CHAR(6) NOT NULL UNIQUE,
+    genre VARCHAR,
+    duree_min INT,
+    annee_sortie INT
+);
+
+CREATE TABLE SALLE(
+    cinema_nom VARCHAR PRIMARY KEY,
+    nom VARCHAR PRIMARY KEY,
+    capacite INT,
+    FOREIGN KEY (cinema_nom) REFERENCES CINEMA(nom)
+);
+
+CREATE TABLE SCEANCE (
+    id_seance INT PRIMARY KEY,
+    cinema_nom VARCHAR FOREIGN 
+);
